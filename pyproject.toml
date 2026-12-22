@@ -64,9 +64,8 @@ dev = [
 "pytest",
 "pyrefly~=1.5.0",
 ]
-# The stdio MCP server behind `atom-tools explain --mcp`. Pinned below 2.0:
-# the 2.x SDK renamed FastMCP to MCPServer and changed the registration API.
-mcp = ["mcp>=1.0.0,<2"]
+# The stdio MCP server behind `atom-tools explain --mcp`.
+mcp = ["mcp>=2.0.0,<3"]
 # Builds the lesson site in docs/ with `mkdocs build --strict`.
 docs = ["mkdocs-material>=9.5"]
 

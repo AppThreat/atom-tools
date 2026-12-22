@@ -439,21 +439,18 @@ def test_ranking_is_severity_then_entry_point_tier_then_id():
 
 
 def _unwrap(result):
-    """fastmcp's call_tool returns (blocks, data) or just blocks across 1.x."""
-    if isinstance(result, tuple) and len(result) == 2:
-        raw = result[1]
-        return raw.get("result", raw) if isinstance(raw, dict) else raw
-    return result
+    """Dict tools return structured content; str tools are read with _first_text."""
+    data = result.structured_content
+    return data.get("result", data)
 
 
 def _first_text(result) -> str:
-    blocks = result[0] if isinstance(result, tuple) else result
-    return blocks[0].text
+    return result.content[0].text
 
 
 def test_mcp_server_lists_and_calls_tools_without_filesystem_access(monkeypatch):
     pytest.importorskip(
-        "mcp.server.fastmcp", reason="the mcp extra is not installed in this environment"
+        "mcp.server.mcpserver", reason="the mcp extra is not installed in this environment"
     )
     from atom_tools.lib.explain import build_mcp_server
 
@@ -497,12 +494,54 @@ def test_mcp_server_lists_and_calls_tools_without_filesystem_access(monkeypatch)
 
 
 def test_mcp_drift_without_baseline_raises(monkeypatch):
-    pytest.importorskip("mcp.server.fastmcp")
+    pytest.importorskip("mcp.server.mcpserver")
     from atom_tools.lib.explain import build_mcp_server
 
     server = build_mcp_server(context_for(RUSI), None)
     with pytest.raises(Exception, match="baseline"):
         asyncio.run(server.call_tool("atom.drift", {}))
+
+
+def test_mcp_stdio_keeps_stdout_for_json_rpc():
+    """A real client over stdio: every stdout line must be a protocol message."""
+    pytest.importorskip("mcp.server.mcpserver")
+    import subprocess
+
+    def request(number, method, params):
+        return {"jsonrpc": "2.0", "id": number, "method": method, "params": params}
+
+    client = {"name": "test", "version": "1"}
+    hello = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": client}
+    messages = [
+        request(1, "initialize", hello),
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        request(2, "tools/call", {"name": "atom.drift", "arguments": {}}),
+    ]
+    code = "from atom_tools.cli.application import main; main()"
+    process = subprocess.Popen(
+        [sys.executable, "-c", code, "explain", "-i", str(RUSI), "--mcp"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+    )
+    try:
+        for message in messages:
+            process.stdin.write(json.dumps(message) + "\n")
+        process.stdin.flush()
+        replies = {}
+        while 2 not in replies:
+            line = process.stdout.readline()
+            assert line, "the server closed stdout before answering"
+            reply = json.loads(line)
+            replies[reply.get("id")] = reply
+    finally:
+        _, errors = process.communicate(timeout=30)
+    assert replies[1]["result"]["serverInfo"]["name"] == "atom-tools"
+    assert replies[2]["result"]["isError"] is True
+    assert "start the server with --old" in replies[2]["result"]["content"][0]["text"]
+    assert "Starting read-only MCP server" in errors
 
 
 def test_cli_and_renderers_load_without_the_mcp_package():

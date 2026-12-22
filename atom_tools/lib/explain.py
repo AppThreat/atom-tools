@@ -48,6 +48,7 @@ runs these renderers in subprocesses under several ``PYTHONHASHSEED``
 values).
 """
 
+import functools
 import os
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional, Tuple
@@ -831,10 +832,26 @@ def build_mcp_server(ctx: ExplainContext, baseline: Optional[UnifiedReport] = No
     """
     # Imported here and only here: the mcp extra must stay optional so every
     # other command (and --help) works without it.
-    from mcp.server.fastmcp import FastMCP
+    from mcp.server.mcpserver import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
 
-    server = FastMCP(
+    from atom_tools import __version__
+
+    def reporting_errors(tool):
+        """Send a ValueError's message to the client; mcp hides other exceptions."""
+
+        @functools.wraps(tool)
+        def wrapper(*args, **kwargs):
+            try:
+                return tool(*args, **kwargs)
+            except ValueError as error:
+                raise ToolError(str(error)) from error
+
+        return wrapper
+
+    server = MCPServer(
         "atom-tools",
+        version=__version__,
         instructions=(
             "Read-only tools over an already-loaded flow report (atom, dosai,"
             " golem, rusi, kosi or unified). No engine invocation, no shell, no"
@@ -906,27 +923,27 @@ def build_mcp_server(ctx: ExplainContext, baseline: Optional[UnifiedReport] = No
         return result
 
     server.add_tool(
-        explain_flow,
+        reporting_errors(explain_flow),
         name="atom.explain_flow",
         description="Explain one source→sink flow in words (deterministic, template-driven).",
     )
     server.add_tool(
-        attack_surface,
+        reporting_errors(attack_surface),
         name="atom.attack_surface",
         description="Entry points grouped by exposure tier, with what each reaches.",
     )
     server.add_tool(
-        drift,
+        reporting_errors(drift),
         name="atom.drift",
         description="Reachability delta against the baseline the server was started with.",
     )
     server.add_tool(
-        graph_hotspots,
+        reporting_errors(graph_hotspots),
         name="atom.graph_hotspots",
         description="Call-graph chokepoints: nodes on the most source→sink paths.",
     )
     server.add_tool(
-        query,
+        reporting_errors(query),
         name="atom.query",
         description="Filter with dosai's compact grammar: flows[sink_category=sql && severity=error].",
     )

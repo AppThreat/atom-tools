@@ -1,14 +1,23 @@
 """Explain Command for the atom-tools CLI."""
 
 import logging
+import sys
 
 from cleo.helpers import option
 
 from atom_tools.cli.commands.command import Command
 
-logger = logging.getLogger(__name__)
-
 FORMATS = ("text", "markdown", "agent")
+
+
+def _log_to_stderr() -> None:
+    """Move log records off stdout, which the MCP stdio transport owns."""
+    logging.basicConfig(
+        level=logging.WARNING,
+        format="%(message)s",
+        handlers=[logging.StreamHandler(sys.stderr)],
+        force=True,
+    )
 
 
 class ExplainCommand(Command):
@@ -181,6 +190,9 @@ addition."""
         """Executes the explain command."""
         import json
 
+        if self.option("mcp"):
+            _log_to_stderr()
+
         from atom_tools.lib.adapters import parse_report
         from atom_tools.lib.attack_surface import SurfaceInput, is_usages_slice
         from atom_tools.lib.explain import (
@@ -304,13 +316,13 @@ addition."""
         try:
             server = build_mcp_server(ctx, baseline)
         except ModuleNotFoundError as error:
-            self.line(
-                "<error>--mcp needs the mcp package (v1 API): pip install"
+            self.line_error(
+                "<error>--mcp needs the mcp package (v2 API): pip install"
                 f" 'atom-tools[mcp]'. ({error})</error>"
             )
             return 1
         # Nothing may touch stdout from here: the stdio transport speaks
         # JSON-RPC on it, and a friendly banner would corrupt the protocol.
-        logger.info("Starting read-only MCP server (5 atom.* tools).")
+        self.line_error("Starting read-only MCP server (5 atom.* tools).")
         server.run(transport="stdio")
         return 0

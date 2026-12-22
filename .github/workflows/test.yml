@@ -37,7 +37,7 @@ jobs:
       run: |
         python3 -m pip install --upgrade pip setuptools
         # The mcp extra is needed for pyrefly: explain.py imports
-        # mcp.server.fastmcp inside the --mcp code paths.
+        # mcp.server.mcpserver inside the --mcp code paths.
         python3 -m pip install .[dev,mcp]
     - name: Lint
       run: ruff check .
