@@ -13,6 +13,7 @@ import logging
 import os
 import re
 from pathlib import Path
+from typing import Any, Dict
 
 import pytest
 from cleo.testers.command_tester import CommandTester
@@ -172,7 +173,7 @@ def test_rusi_flows_match_own_stats_block():
 # A minimal kosi report, transcribed from real 0.2.0 binary output (the
 # committed kosi fixtures carry the full shapes). Kept inline so the adapter's
 # contract — not the fixtures — is what these pin.
-KOSI_SYNTHETIC = {
+KOSI_SYNTHETIC: Dict[str, Any] = {
     "schemaVersion": "kosi/1",
     "tool": {"name": "kosi", "version": "0.2.0", "description": "kosi", "commit": "2e1f7b53"},
     "options": {"backend": "resolved", "dataflow": "all", "callgraph": "auto", "roots": ["all"]},

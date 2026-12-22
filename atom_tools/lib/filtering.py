@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Dict, Generator, List, Set, Tuple
 
-from thefuzz import fuzz, process  # type: ignore
+from rapidfuzz import fuzz, process, utils
 
 from atom_tools.lib.regex_utils import FilteringPatternCollection
 from atom_tools.lib.slices import FlatSlice
@@ -15,6 +15,10 @@ from atom_tools.lib.slices import FlatSlice
 
 logger = logging.getLogger(__name__)
 patterns = FilteringPatternCollection()
+# rapidfuzz 4 lower-cases these two letters differently from 3.x (a word-final
+# sigma, and a dotted capital I that becomes two characters). Mapping them first
+# keeps fuzzy matching the same whichever of the two versions is installed.
+_CASE_FIXES = str.maketrans({"\u03a3": "\u03c3", "\u0130": "i"})
 
 
 @dataclass
@@ -150,14 +154,25 @@ class Filter:
             }
         else:
             search_values = {i: i for i in search_values}
-        if result := process.extractBests(
+        if not _fuzzy_process(f.value):
+            logger.warning(
+                f"Fuzzy value {f.value!r} has no letters or digits, so it only matches"
+                " values that have none either."
+            )
+        if result := process.extract(
             f.value,
             search_values,
-            limit=len(search_values),
-            score_cutoff=self.fuzz,
             scorer=fuzz.ratio,
+            processor=_fuzzy_process,
+            score_cutoff=self.fuzz,
+            limit=None,
         ):
             self._process_fuzzy_results(f, result)
+
+
+def _fuzzy_process(value: str) -> str:
+    """Lower-case and strip punctuation before comparing two strings."""
+    return utils.default_process(value.translate(_CASE_FIXES))
 
 
 def check_reachable_purl(data: Dict, purl: str) -> bool:

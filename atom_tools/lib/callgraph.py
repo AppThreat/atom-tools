@@ -804,7 +804,9 @@ def endpoint_seeds(graph: UnifiedCallGraph, endpoints: Sequence[Dict]) -> List[s
             filename = start.get("filename") or ep.get("file") or ""
             first = start.get("line")
             if filename and first is not None:
-                last = end.get("line") if end.get("line") is not None else first
+                last = end.get("line")
+                if last is None:
+                    last = first
                 anchored = [
                     node_id
                     for line, node_id in by_file.get(filename, [])

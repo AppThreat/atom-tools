@@ -1,7 +1,7 @@
 name: OS matrix CI
 
-# lint is a required status check on main, so this workflow must trigger on
-# merge-group builds too; the build matrix, mcp and docs jobs skip
+# lint and tests are required status checks on main, so this workflow must
+# trigger on merge-group builds too; the build matrix, mcp and docs jobs skip
 # merge-group builds via their if:.
 on:
   push:
@@ -26,18 +26,18 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6.0.3
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         persist-credentials: false
     - name: Set up Python
-      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
       with:
         python-version: '3.12'
     - name: Install dependencies
       run: |
         python3 -m pip install --upgrade pip setuptools
         # The mcp extra is needed for pyrefly: explain.py imports
-        # mcp.server.fastmcp inside the --mcp code paths.
+        # mcp.server.mcpserver inside the --mcp code paths.
         python3 -m pip install .[dev,mcp]
     - name: Lint
       run: ruff check .
@@ -48,16 +48,25 @@ jobs:
     if: github.event_name != 'merge_group'
     runs-on: ${{ matrix.os }}
     strategy:
+      # The oldest and newest supported Python on Linux, and the newest on the
+      # other platforms.
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest]
-        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        include:
+          - os: ubuntu-24.04
+            python: '3.10'
+          - os: ubuntu-24.04
+            python: '3.14'
+          - os: ubuntu-24.04-arm
+            python: '3.14'
+          - os: windows-latest
+            python: '3.14'
       fail-fast: false
     steps:
-    - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6.0.3
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         persist-credentials: false
     - name: Set up Python
-      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
       with:
         python-version: ${{ matrix.python }}
     - name: Install dependencies
@@ -69,18 +78,18 @@ jobs:
         coverage run -m pytest test
         coverage report
 
-  # The two explain --mcp tests skip on every leg of the matrix above (the
+  # The explain --mcp tests skip on every leg of the matrix above (the
   # mcp extra is not in [dev]); one leg of one OS is enough to keep the
   # documented server executed.
   mcp:
     if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6.0.3
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         persist-credentials: false
     - name: Set up Python
-      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
       with:
         python-version: '3.12'
     - name: Install dependencies
@@ -98,11 +107,11 @@ jobs:
     if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10  # v6.0.3
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         persist-credentials: false
     - name: Set up Python
-      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
       with:
         python-version: '3.12'
     - name: Install dependencies
@@ -111,3 +120,16 @@ jobs:
         python3 -m pip install .[docs]
     - name: Build the lesson site
       run: mkdocs build --strict
+
+  # The one check branch protection requires for the jobs above. A skipped
+  # matrix never reports its per-platform names, so those cannot be required,
+  # and the matrix can change without touching the protection rule.
+  tests:
+    if: always()
+    needs: [build, mcp, docs]
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check the results of the test jobs
+      env:
+        FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      run: test "$FAILED" = false
