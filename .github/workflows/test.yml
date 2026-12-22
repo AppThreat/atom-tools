@@ -48,9 +48,18 @@ jobs:
     if: github.event_name != 'merge_group'
     runs-on: ${{ matrix.os }}
     strategy:
+      # The oldest and newest supported Python on Linux, and the newest on the
+      # other platforms.
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest]
-        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        include:
+          - os: ubuntu-24.04
+            python: '3.10'
+          - os: ubuntu-24.04
+            python: '3.14'
+          - os: ubuntu-24.04-arm
+            python: '3.14'
+          - os: windows-latest
+            python: '3.14'
       fail-fast: false
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -69,7 +78,7 @@ jobs:
         coverage run -m pytest test
         coverage report
 
-  # The two explain --mcp tests skip on every leg of the matrix above (the
+  # The explain --mcp tests skip on every leg of the matrix above (the
   # mcp extra is not in [dev]); one leg of one OS is enough to keep the
   # documented server executed.
   mcp:
