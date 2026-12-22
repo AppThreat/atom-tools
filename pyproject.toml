@@ -5,7 +5,13 @@ description = "Collection of tools for post-processing the reports of the AppThr
 authors = [
   { name = "Team AppThreat", email = "cloud@appthreat.com" },
 ]
-dependencies = ["cleo>=1.0.0", "jmespath>=1.0.0", "thefuzz>=0.22.1", "json-flatten>=0.3", "rich>=13.0.0"]
+dependencies = [
+  "cleo>=2.1.0",
+  "jmespath>=1.0.0",
+  "json-flatten>=0.3",
+  "rapidfuzz>=3.0.0,<5",
+  "rich>=13.0.0",
+]
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -67,6 +73,11 @@ docs = ["mkdocs-material>=9.5"]
 [build-system]
 requires = ["setuptools>=65", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[tool.uv]
+# cleo caps rapidfuzz below 4, but only uses its Levenshtein distance to suggest
+# command names, which 4.x still provides. pip keeps honouring cleo's cap.
+override-dependencies = ["rapidfuzz>=3.0.0,<5"]
 
 [tool.setuptools]
 packages = [
