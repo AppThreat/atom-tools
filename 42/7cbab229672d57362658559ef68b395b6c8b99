@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_7e413c5863b82a::t_74b9ebc7f8f46a 14-31
+Dockerfile
+  s_7e413c5863b82a::t_f09bb117e1cd05 16,45,48-50,64,70-71,73-77,79-81,101
+README.md
+  s_7e413c5863b82a::t_4a14d5a65a1cea 67,71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "427cbab229672d57362658559ef68b395b6c8b99",
+  "prompts": {},
+  "sessions": {
+    "s_7e413c5863b82a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1cde8b0-b93b-4152-989b-bb12b74a2579",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prabhu Subramanian <prabhu@appthreat.com>"
+    }
+  }
+}
