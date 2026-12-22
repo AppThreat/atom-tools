@@ -1,7 +1,7 @@
 name: OS matrix CI
 
-# lint is a required status check on main, so this workflow must trigger on
-# merge-group builds too; the build matrix, mcp and docs jobs skip
+# lint and tests are required status checks on main, so this workflow must
+# trigger on merge-group builds too; the build matrix, mcp and docs jobs skip
 # merge-group builds via their if:.
 on:
   push:
@@ -120,3 +120,16 @@ jobs:
         python3 -m pip install .[docs]
     - name: Build the lesson site
       run: mkdocs build --strict
+
+  # The one check branch protection requires for the jobs above. A skipped
+  # matrix never reports its per-platform names, so those cannot be required,
+  # and the matrix can change without touching the protection rule.
+  tests:
+    if: always()
+    needs: [build, mcp, docs]
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check the results of the test jobs
+      env:
+        FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      run: test "$FAILED" = false
