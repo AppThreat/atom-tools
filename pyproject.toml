@@ -54,23 +54,23 @@ atom-tools = "atom_tools.cli.application:main"
 
 [project.optional-dependencies]
 dev = [
-"coverage",
-"flake8",
-"ruff>=0.14.0",
-"mypy",
+"coverage>=7.15",
+"flake8>=7.3",
+"ruff>=0.17",
+"mypy>=2.5",
 # test/test_kosi_openapi.py validates every converted document.
-"openapi-spec-validator",
-"pre-commit",
-"pytest",
-"pyrefly~=1.5.0",
+"openapi-spec-validator>=0.9",
+"pre-commit>=4.6",
+"pytest>=9.1",
+"pyrefly~=1.5.3",
 ]
 # The stdio MCP server behind `atom-tools explain --mcp`.
 mcp = ["mcp>=2.0.0,<3"]
 # Builds the lesson site in docs/ with `mkdocs build --strict`.
-docs = ["mkdocs-material>=9.5"]
+docs = ["mkdocs-material>=9.7"]
 
 [build-system]
-requires = ["setuptools>=65", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.uv]

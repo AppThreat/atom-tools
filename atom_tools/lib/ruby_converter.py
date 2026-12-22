@@ -3,6 +3,7 @@ Ruby converter helper
 """
 
 import json
+from typing import Dict
 
 from atom_tools.lib.slices import AtomSlice
 from atom_tools.lib.ruby_semantics import code_to_routes, endpoints_to_routes
@@ -35,7 +36,7 @@ def _dedupe(items: list) -> list:
 
 
 def convert(usages: AtomSlice):
-    result = {}
+    result: Dict[str, Dict] = {}
     object_slices = usages.content.get("objectSlices", {})
     i = 0
     for oslice in object_slices:
