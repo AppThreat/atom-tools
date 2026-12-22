@@ -64,11 +64,11 @@ Generate a Go report:
 docker run --rm -v $(pwd):/app -w /app --entrypoint golem ghcr.io/appthreat/atom-tools analyze --dir . --out golem.json
 ```
 
-Generate a Kotlin report (the resolved backend wants a JDK home; the image ships Java 21):
+Generate a Kotlin report (the resolved backend wants a JDK home; the image ships Java 25):
 
 ```
 docker run --rm -v $(pwd):/app -w /app --entrypoint kosi ghcr.io/appthreat/atom-tools \
-  analyze --dir . --backend resolved --jdk-home /usr/lib/jvm/jre-21 --endpoint-sources --out kosi.json
+  analyze --dir . --backend resolved --jdk-home /usr/lib/jvm/jre-25 --endpoint-sources --out kosi.json
 ```
 
 Convert any of these reports into an OpenAPI document:

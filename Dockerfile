@@ -13,7 +13,7 @@ LABEL maintainer="appthreat" \
       org.opencontainers.docker.cmd="docker run --rm -it -v /tmp:/tmp -v $(pwd):/app:rw -w /app -t ghcr.io/appthreat/atom-tools"
 
 RUN mkdir -p /mnt/sys-root; \
-    dnf install --installroot /mnt/sys-root glibc-minimal-langpack microdnf java-21-openjdk-headless findutils which tar gzip zip unzip sudo nodejs24 nodejs24-npm nodejs24-devel \
+    dnf install --installroot /mnt/sys-root glibc-minimal-langpack microdnf java-25-openjdk-headless findutils which tar gzip zip unzip sudo nodejs24 nodejs24-npm nodejs24-devel \
     bzip2 python3 python3-devel python3-pip \
     --releasever 10 --setopt install_weak_deps=false --nodocs -y; \
     dnf --installroot /mnt/sys-root clean all;
@@ -42,10 +42,12 @@ COPY --link --from=system-build /mnt/sys-root/ /
 
 ENV ANDROID_HOME=/opt/android-sdk-linux \
     PYTHONUNBUFFERED=1 \
-    PYTHONIOENCODING="utf-8" \
-    NYXSTONE_LLVM_PREFIX="/usr/lib64/llvm18"
+    PYTHONIOENCODING="utf-8"
 ENV PATH=${PATH}:/usr/local/bin/:/root/.local/bin:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/tools:${ANDROID_HOME}/tools/bin:${ANDROID_HOME}/platform-tools:
 
+# The Android command line tools stay at 22.0. From 23.0 sdkmanager hands over
+# to a native `android` binary that has no linux arm64 build.
+#
 # AlmaLinux 10's default nodejs package is Node 22, and cdxgen 13 needs Node 24
 # or newer. The nodejs24 packages install the commands as node-24, npm-24 and
 # npx-24, so the unversioned names are linked into /usr/local/bin.
@@ -58,20 +60,25 @@ RUN microdnf install -y make gcc g++ ncurses nodejs24 nodejs24-npm nodejs24-deve
     && python3 --version \
     && python3 -m pip install --upgrade pip \
     && python3 -m pip install setuptools --upgrade \
-    && microdnf install -y epel-release \
-    && microdnf install -y --enablerepo=epel llvm18 llvm18-devel \
     && mkdir -p ${ANDROID_HOME}/cmdline-tools \
-    && curl -L https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o ${ANDROID_HOME}/cmdline-tools/android_tools.zip \
+    && curl -L https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o ${ANDROID_HOME}/cmdline-tools/android_tools.zip \
     && unzip ${ANDROID_HOME}/cmdline-tools/android_tools.zip -d ${ANDROID_HOME}/cmdline-tools/ \
     && rm ${ANDROID_HOME}/cmdline-tools/android_tools.zip \
     && mv ${ANDROID_HOME}/cmdline-tools/cmdline-tools ${ANDROID_HOME}/cmdline-tools/latest \
     && yes | /opt/android-sdk-linux/cmdline-tools/latest/bin/sdkmanager --licenses --sdk_root=/opt/android-sdk-linux \
     && /opt/android-sdk-linux/cmdline-tools/latest/bin/sdkmanager 'platform-tools' --sdk_root=/opt/android-sdk-linux \
-    && /opt/android-sdk-linux/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' --sdk_root=/opt/android-sdk-linux \
-    && /opt/android-sdk-linux/cmdline-tools/latest/bin/sdkmanager 'build-tools;36.0.0' --sdk_root=/opt/android-sdk-linux
+    && /opt/android-sdk-linux/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.2' --sdk_root=/opt/android-sdk-linux \
+    && /opt/android-sdk-linux/cmdline-tools/latest/bin/sdkmanager 'build-tools;37.0.0' --sdk_root=/opt/android-sdk-linux
 
+# atom, its language parsers and cdxgen come from npm. Bump these to move to a
+# newer release; cdxgen depends on matching atom and atom-parsetools versions.
+ARG ATOM_VERSION=4.0.9
+ARG ATOM_PARSETOOLS_VERSION=2.0.7
+ARG CDXGEN_VERSION=13.11.0
 COPY . /opt/atom-tools
-RUN npm install -g @appthreat/atom @appthreat/atom-parsetools @cdxgen/cdxgen --omit=dev \
+RUN npm install -g "@appthreat/atom@${ATOM_VERSION}" \
+    "@appthreat/atom-parsetools@${ATOM_PARSETOOLS_VERSION}" \
+    "@cdxgen/cdxgen@${CDXGEN_VERSION}" --omit=dev \
     && atom --help \
     && astgen --version \
     && python3 -m pip install --no-cache-dir "blint[extended]" \
@@ -91,7 +98,7 @@ RUN npm install -g @appthreat/atom @appthreat/atom-parsetools @cdxgen/cdxgen --o
 # fallback, installed as a `kosi` wrapper that runs the jar through the JDK
 # this image already carries (the same invocation shape cdxgen itself uses).
 # Bump CDXGEN_PLUGINS_BIN_VERSION to move to a newer release.
-ARG CDXGEN_PLUGINS_BIN_VERSION=4.3.0
+ARG CDXGEN_PLUGINS_BIN_VERSION=4.6.0
 ARG TARGETARCH
 RUN set -eux; \
     arch="${TARGETARCH:-$(uname -m)}"; \

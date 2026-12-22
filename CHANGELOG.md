@@ -11,6 +11,24 @@ All notable changes to atom-tools are documented here. The format follows
 - The Docker image installs cdxgen from `@cdxgen/cdxgen` (13.x). The old `@cyclonedx/cdxgen` package stops at 12.9.1.
 - The Docker image runs Node.js 24 from AlmaLinux's `nodejs24` packages instead of Node.js 22,
   since cdxgen 13 requires Node.js 24 or newer.
+- The Docker image pins atom 4.0.9, atom-parsetools 2.0.7, cdxgen 13.11.0 and
+  cdxgen-plugins-bin 4.6.0. It runs Java 25 instead of 21, and ships the Android command line
+  tools 22.0 with platform 37.2 and build-tools 37.0.0.
+- The Docker image no longer installs LLVM 18. The wheels of blint's disassembler carry their
+  own LLVM.
+- Fuzzy filtering calls rapidfuzz directly and the thefuzz dependency is gone. Matching results
+  are unchanged, with rapidfuzz 3.x and 4.x. `uv` installs rapidfuzz 4 on Python 3.11 and newer;
+  `pip` stays on 3.x because cleo requires it.
+- The `mcp` extra needs version 2 of the MCP SDK (`mcp>=2.0.0,<3`). The tools, their arguments
+  and their structured results are the same. The text form of a structured result is now
+  compact JSON, and the server reports the atom-tools version.
+- The minimum versions are now cleo 2.1.0 (older releases require rapidfuzz 2)
+  and, to build the package, setuptools 77.
+
+### Fixed
+
+- `explain --mcp` writes its log messages to stderr. The start-up message went to stdout, where
+  MCP clients read protocol messages.
 
 ## [1.1.0] - 2026-10-24
 
