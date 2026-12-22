@@ -4,16 +4,25 @@ All notable changes to atom-tools are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-22
 
 ### Changed
 
+- **JavaScript routes are read from the usages slice's `code` field.** atom now puts the
+  resolved callee name (`express:Router`, `@babel/parser:parse`) in `resolvedMethod` and the
+  call's source text in a new `code` field, so the converter matches routes against `code`
+  first and falls back to `resolvedMethod` for slices from older atom versions. Text from
+  `require(` and `import(` calls is skipped so module specifiers no longer show up as
+  endpoints. OpenAPI output is unchanged on juice-shop, nestjs-realworld,
+  node-express-boilerplate and node-express-realworld.
 - The Docker image installs cdxgen from `@cdxgen/cdxgen` (13.x). The old `@cyclonedx/cdxgen` package stops at 12.9.1.
 - The Docker image runs Node.js 24 from AlmaLinux's `nodejs24` packages instead of Node.js 22,
   since cdxgen 13 requires Node.js 24 or newer.
 - The Docker image pins atom 4.0.9, atom-parsetools 2.0.7, cdxgen 13.11.0 and
-  cdxgen-plugins-bin 4.6.0. It runs Java 25 instead of 21, and ships the Android command line
-  tools 22.0 with platform 37.2 and build-tools 37.0.0.
+  cdxgen-plugins-bin 4.6.0, whose golem, rusi and kosi mark request values resolved from
+  `Forwarded` and `X-Forwarded-*` headers as `proxy-derived` sources. It runs Java 25 instead
+  of 21, and ships the Android command line tools 22.0 with platform 37.2 and build-tools
+  37.0.0.
 - The Docker image no longer installs LLVM 18. The wheels of blint's disassembler carry their
   own LLVM.
 - Fuzzy filtering calls rapidfuzz directly and the thefuzz dependency is gone. Matching results
@@ -27,23 +36,10 @@ All notable changes to atom-tools are documented here. The format follows
 
 ### Fixed
 
+- A package subpath in a JavaScript or TypeScript import, such as `require("primeng/button")`,
+  no longer becomes an OpenAPI path with no operations (#106).
 - `explain --mcp` writes its log messages to stderr. The start-up message went to stdout, where
   MCP clients read protocol messages.
-
-## [1.1.0] - 2026-10-24
-
-### Changed
-
-- **JavaScript routes are read from the usages slice's `code` field.** atom now puts the
-  resolved callee name (`express:Router`, `@babel/parser:parse`) in `resolvedMethod` and the
-  call's source text in a new `code` field, so the converter matches routes against `code`
-  first and falls back to `resolvedMethod` for slices from older atom versions. Text from
-  `require(` and `import(` calls is skipped so module specifiers no longer show up as
-  endpoints. OpenAPI output is unchanged on juice-shop, nestjs-realworld,
-  node-express-boilerplate and node-express-realworld.
-- The Docker image bundles cdxgen-plugins-bin 4.3.0, whose golem, rusi and kosi mark
-  request values resolved from `Forwarded` and `X-Forwarded-*` headers as `proxy-derived`
-  sources.
 
 ## [1.0.5] - 2026-10-07
 
